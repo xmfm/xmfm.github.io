@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三观体检 · 社交版</title>
+<style>
+:root {
+  --bg: #f7f7f8;
+  --card: #ffffff;
+  --ink: #18181b;
+  --muted: #71717a;
+  --line: #e4e4e7;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+.app { max-width: 820px; margin: 0 auto; padding: 40px 20px 100px; }
+
+/* ---------- 头部 ---------- */
+header { text-align: center; margin-bottom: 36px; }
+header h1 {
+  font-size: 32px;
+  letter-spacing: 3px;
+  font-weight: 800;
+  background: linear-gradient(90deg, #f43f5e, #f59e0b, #6366f1);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+header .sub {
+  color: var(--muted); font-size: 14px; margin-top: 10px;
+  max-width: 620px; margin-left: auto; margin-right: auto;
+}
+header .sub strong { color: var(--ink); font-weight: 600; }
+.progress-wrap { display: flex; align-items: center; gap: 12px; margin-top: 26px; }
+.progress-bar {
+  flex: 1; height: 8px; background: #e4e4e7;
+  border-radius: 99px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; width: 0;
+  background: linear-gradient(90deg, #f43f5e, #f59e0b, #6366f1);
+  border-radius: 99px; transition: width .35s ease;
+}
+.progress-text {
+  font-size: 13px; color: var(--muted);
+  font-variant-numeric: tabular-nums; min-width: 52px; text-align: right;
+}
+
+/* ---------- 区块强调色 ---------- */
+.block[data-accent="rose"],
+.report-block[data-accent="rose"]   { --accent: #f43f5e; --accent-soft: #ffe4e6; --accent-ink: #be123c; }
+.block[data-accent="amber"],
+.report-block[data-accent="amber"]  { --accent: #f59e0b; --accent-soft: #fef3c7; --accent-ink: #b45309; }
+.block[data-accent="indigo"],
+.report-block[data-accent="indigo"] { --accent: #6366f1; --accent-soft: #e0e7ff; --accent-ink: #4338ca; }
+
+.block { margin-bottom: 44px; }
+.block-head {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 16px; padding-left: 4px; flex-wrap: wrap;
+}
+.block-head h2 { font-size: 22px; letter-spacing: 1px; color: var(--accent-ink); }
+.block-tag {
+  font-size: 12px; color: var(--accent-ink);
+  background: var(--accent-soft);
+  padding: 3px 10px; border-radius: 99px;
+}
+
+/* ---------- 题目卡片 ---------- */
+.q {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 3px rgba(24, 24, 27, .04);
+}
+.q-head { display: flex; gap: 12px; margin-bottom: 14px; }
+.q-index {
+  flex: 0 0 auto;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 13px; font-weight: 700;
+  display: grid; place-items: center;
+  margin-top: 2px;
+}
+.q-head h3 { font-size: 17px; font-weight: 700; }
+.q-prompt { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.badge-conflict,
+.badge-multi {
+  display: inline-block;
+  font-size: 11px; font-weight: 600;
+  padding: 1px 8px; border-radius: 99px;
+  margin-left: 6px; vertical-align: 2px;
+}
+.badge-conflict { color: #b91c1c; background: #fee2e2; }
+.badge-multi { color: #4338ca; background: #e0e7ff; }
+.q-hint {
+  font-size: 12px; color: var(--accent-ink);
+  background: var(--accent-soft);
+  display: inline-block;
+  padding: 3px 10px; border-radius: 8px;
+  margin-top: 8px; line-height: 1.5;
+}
+
+/* ---------- 选项 ---------- */
+.options { display: flex; flex-direction: column; gap: 8px; }
+.opt {
+  display: flex; flex-direction: column; gap: 2px;
+  text-align: left; width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: #fafafa;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  transition: border-color .15s, background .15s, transform .1s;
+}
+.opt:hover { border-color: var(--accent); background: #fff; }
+.opt:active { transform: scale(.995); }
+.opt.selected { border-color: var(--accent); background: var(--accent-soft); }
+.opt-label { font-weight: 600; }
+.opt.selected .opt-label { color: var(--accent-ink); }
+.opt-note { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.opt-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #b91c1c;
+  background: #fee2e2;
+  vertical-align: 1px;
+}
+
+/* ---------- 底部按钮 ---------- */
+.actions { display: flex; gap: 12px; justify-content: center; margin-top: 32px; }
+.btn {
+  font-family: inherit; font-size: 15px; font-weight: 600;
+  padding: 12px 28px; border-radius: 99px;
+  border: none; cursor: pointer; transition: all .15s;
+}
+.btn.primary {
+  background: linear-gradient(90deg, #f43f5e, #8b5cf6);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(244, 63, 94, .25);
+}
+.btn.primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(244, 63, 94, .35); }
+.btn.ghost {
+  background: #fff; color: var(--muted);
+  border: 1.5px solid var(--line);
+}
+.btn.ghost:hover { border-color: var(--muted); color: var(--ink); }
+
+/* ---------- 报告 ---------- */
+.report {
+  margin-top: 56px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgba(24, 24, 27, .06);
+}
+.report.hidden { display: none; }
+.report-head { text-align: center; margin-bottom: 8px; }
+.report-head h2 { font-size: 24px; letter-spacing: 2px; }
+.report-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.report-tip {
+  background: #f8fafc; border: 1px dashed #cbd5e1;
+  color: #475569; font-size: 13px;
+  padding: 10px 16px; border-radius: 10px;
+  margin: 18px 0 24px; line-height: 1.6;
+}
+.keyword-cloud {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 16px; background: #fafafa;
+  border-radius: 12px; margin-bottom: 26px;
+}
+.keyword-cloud .kw {
+  font-size: 13px; font-weight: 600;
+  padding: 4px 12px; border-radius: 99px;
+  background: linear-gradient(90deg, #ffe4e6, #fef3c7);
+  color: #9f1239;
+}
+.report-block { margin-bottom: 26px; }
+.report-block h3 {
+  font-size: 18px; color: var(--accent-ink);
+  margin-bottom: 12px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.report-item { display: flex; gap: 12px; padding: 6px 0; font-size: 14px; }
+.ri-key { flex: 0 0 150px; color: var(--muted); }
+.ri-key .ri-flag { color: #dc2626; font-size: 12px; }
+.ri-val { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--accent-soft, #f1f5f9);
+  color: var(--accent-ink, #334155);
+  font-size: 13px;
+  font-weight: 600;
+}
+.chip.empty { background: #f4f4f5; color: #a1a1aa; font-weight: 400; }
+.report-warn {
+  background: #fef3c7; color: #92400e;
+  font-size: 13px; padding: 10px 16px;
+  border-radius: 10px; margin-top: 8px;
+}
+.report-actions {
+  display: flex; justify-content: center;
+  margin-top: 24px; padding-top: 20px;
+  border-top: 1px dashed var(--line);
+}
+
+/* ---------- Toast ---------- */
+#toast {
+  position: fixed;
+  left: 50%; bottom: 40px;
+  transform: translateX(-50%) translateY(20px);
+  background: #18181b; color: #fff;
+  padding: 10px 20px; border-radius: 999px;
+  font-size: 14px;
+  opacity: 0; pointer-events: none;
+  transition: all .25s;
+  z-index: 100;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 600px) {
+  header h1 { font-size: 26px; letter-spacing: 2px; }
+  .report-item { flex-direction: column; gap: 4px; }
+  .ri-key { flex: none; }
+  .report { padding: 22px 18px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>三观体检 · 社交版</h1>
+    <p class="sub">
+      这里的“三观”不是哲学教科书里的三观，而是大家聊天时常说的
+      <strong>“三观合不合”</strong>：关于婚恋金钱、原生家庭、消费工作、公共边界和是非判断的一整套实用清单。
+      每题可能是单选，也可能<strong>可多选</strong>；标「互斥」的选项不能和相关选项同时选中。
+    </p>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 / 0</span>
+    </div>
+  </header>
+
+  <main id="survey"></main>
+
+  <div class="actions">
+    <button id="resetBtn" class="btn ghost">重来</button>
+    <button id="reportBtn" class="btn primary">生成我的三观画像</button>
+  </div>
+
+  <section id="report" class="report hidden"></section>
+</div>
+
+<script>
+/* ============================================================
+   数据层：当前中国社交语境下的“三观”
+   type: "multi" 表示可多选；excludes 表示与哪些选项互斥
+   ============================================================ */
+const DATA = [
+  {
+    id: "love",
+    name: "婚恋与亲密",
+    tag: "钱、房、父母、家务、生育与边界",
+    accent: "rose",
+    questions: [
+      {
+        id: "lv1",
+        title: "关系里的钱怎么安排",
+        prompt: "伴侣之间，收入、存款和大额支出应该怎么管？",
+        conflict: true,
+        hint: "钱怎么管，是“三观不合”最高频的战场之一",
+        options: [
+          { id: "aa", label: "各管各的 / AA 制", note: "经济独立，账目清晰，互不干涉", keywords: ["经济独立"] },
+          { id: "shared", label: "共同账户、透明共担", note: "收入合并或部分合并，大额支出一起商量", keywords: ["财务透明"] },
+          { id: "proportional", label: "按收入比例分担", note: "赚得多出得多，追求比例上的公平感", keywords: ["比例公平"] },
+          { id: "one_dominant", label: "一方主导", note: "一方管钱，另一方按月拿生活费或零花", keywords: ["主导分工"] },
+          { id: "mixed", label: "大额共同、小额自由", note: "房贷教育等一起扛，日常小额各自安排", keywords: ["混合财务"] }
+        ]
+      },
+      {
+        id: "lv2",
+        title: "婚房、彩礼与婚前财产",
+        prompt: "结婚前后的房子、彩礼/嫁妆、婚前财产，你更接受哪种处理？",
+        conflict: true,
+        options: [
+          { id: "separate_property", label: "婚前财产各自所有，写清楚", note: "先讲清楚再结婚，避免以后扯皮", keywords: ["财产边界"] },
+          { id: "joint_property", label: "双方共同出资、共同署名", note: "首付和贷款一起承担，产权共同", keywords: ["共同产权"] },
+          { id: "one_house_one_other", label: "一方出房，另一方出装修/车", note: "按现实条件分工，但不一定加名", keywords: ["现实分工"] },
+          { id: "custom", label: "按当地习俗走彩礼嫁妆", note: "尊重双方家庭惯例，面子也要顾", keywords: ["习俗"] },
+          { id: "rent_first", label: "不急着买房，先租房保现金流", note: "不愿被房贷锁死，生活质量优先", keywords: ["轻资产"] }
+        ]
+      },
+      {
+        id: "lv3",
+        title: "和原生家庭的边界",
+        prompt: "伴侣和父母之间，边界应该划在哪？",
+        conflict: true,
+        options: [
+          { id: "couple_first", label: "小家庭优先", note: "伴侣是核心，父母是客，重大决定两人先定", keywords: ["边界清晰"] },
+          { id: "parents_involved", label: "父母深度参与", note: "买房、育儿、大事都习惯听父母意见", keywords: ["家庭共同体"] },
+          { id: "case_by_case", label: "看事协商", note: "没有固定规则，具体事情具体商量", keywords: ["灵活边界"] },
+          { id: "independent", label: "尽量不麻烦父母", note: "经济和生活都尽量独立，少让父母介入", keywords: ["独立"] },
+          { id: "close_but_separate", label: "就近照顾，但决策独立", note: "住得近方便照应，小家庭事务自己说了算", keywords: ["一碗汤距离"] }
+        ]
+      },
+      {
+        id: "lv4",
+        title: "双方父母养老",
+        prompt: "双方父母年纪大了，养老怎么安排？",
+        type: "multi",
+        options: [
+          { id: "joint_parents", label: "共同承担，双方父母一体", note: "把对方父母也当自己父母，资源一起安排", keywords: ["共同养老"], excludes: ["separate_parents"] },
+          { id: "separate_parents", label: "各管各妈，经济分开", note: "各自负责原生家庭，避免互相拖累", keywords: ["各管各妈"], excludes: ["joint_parents"] },
+          { id: "live_together", label: "接来同住", note: "愿意和老人同住，方便照顾", keywords: ["同住照护"] },
+          { id: "nearby", label: "就近租房 / 社区养老", note: "住得近但不同住，保留彼此空间", keywords: ["就近照护"] },
+          { id: "service", label: "购买养老服务 / 保险", note: "用市场化服务分担照护压力", keywords: ["服务购买"] }
+        ]
+      },
+      {
+        id: "lv5",
+        title: "家务与性别角色",
+        prompt: "家务和家庭责任应该怎么分？",
+        type: "multi",
+        conflict: true,
+        options: [
+          { id: "equal", label: "平等分工，不按性别", note: "谁有时间精力谁做，不默认“女主内”", keywords: ["性别平等"], excludes: ["traditional"] },
+          { id: "skill_match", label: "谁擅长谁做", note: "按能力和偏好分配，不追求绝对平均", keywords: ["能力匹配"], excludes: ["traditional"] },
+          { id: "traditional", label: "传统分工", note: "男主外女主内，或按性别默认角色", keywords: ["角色分工"], excludes: ["equal", "skill_match", "outsource", "parents_help"] },
+          { id: "outsource", label: "尽量外包", note: "请家政、买服务，用钱换时间和清净", keywords: ["市场化"], excludes: ["traditional"] },
+          { id: "parents_help", label: "父母 / 长辈帮忙", note: "接受老人搭把手，但可能带来边界问题", keywords: ["代际协作"], excludes: ["traditional"] }
+        ]
+      },
+      {
+        id: "lv6",
+        title: "生育与育儿",
+        prompt: "关于生孩子和养孩子，你更接近哪些想法？",
+        type: "multi",
+        conflict: true,
+        options: [
+          { id: "must", label: "生育是人生必选项", note: "结婚就该生孩子，人生才完整", keywords: ["生育义务"], excludes: ["optional"] },
+          { id: "optional", label: "生育是选择，可丁克", note: "生不生是个人选择，不是义务", keywords: ["生育自主"], excludes: ["must"] },
+          { id: "intensive", label: "想生，但精细养育", note: "愿意高投入，教育、资源、陪伴都要跟上", keywords: ["高投入育儿"], excludes: ["natural"] },
+          { id: "natural", label: "顺其自然、放养", note: "不鸡娃，快乐成长比竞争重要", keywords: ["自然养育"], excludes: ["intensive"] },
+          { id: "wait_economy", label: "暂不考虑，先看经济条件", note: "不是不喜欢孩子，是现实压力太大", keywords: ["现实压力"] }
+        ]
+      },
+      {
+        id: "lv7",
+        title: "亲密关系中的隐私",
+        prompt: "伴侣之间，手机和社交账号应该透明吗？",
+        conflict: true,
+        options: [
+          { id: "open_phone", label: "手机可查，透明即信任", note: "没什么不能看的，藏着才有问题", keywords: ["完全透明"] },
+          { id: "own_space", label: "各自空间", note: "信任不等于透明，保留私人空间很正常", keywords: ["隐私边界"] },
+          { id: "negotiable", label: "边界可协商", note: "看关系阶段和具体事，规则可以谈", keywords: ["协商"] },
+          { id: "never_check", label: "完全不查", note: "查手机本身就不尊重，隐私是底线", keywords: ["绝对隐私"] },
+          { id: "share_key_not_chat", label: "关键账号可共享，聊天不看", note: "遇到紧急事务能找到人，但不翻私聊", keywords: ["折中透明"] }
+        ]
+      },
+      {
+        id: "lv8",
+        title: "冲突怎么处理",
+        prompt: "和伴侣吵架时，你通常会用哪些方式？",
+        type: "multi",
+        options: [
+          { id: "immediate", label: "当场说清，不隔夜", note: "有问题马上沟通，拖着更难受", keywords: ["即时沟通"] },
+          { id: "cool_down", label: "先冷静再谈", note: "情绪上头时先降温，之后再理性沟通", keywords: ["降温沟通"] },
+          { id: "avoid", label: "回避 / 冷战", note: "不想正面冲突，习惯先躲开", keywords: ["回避"], excludes: ["immediate", "cool_down", "third_party", "write_down"] },
+          { id: "third_party", label: "找朋友或咨询", note: "愿意借助外部视角来调解", keywords: ["外部支持"] },
+          { id: "write_down", label: "用文字写下来沟通", note: "当面容易吵，文字更能整理思路", keywords: ["文字沟通"] }
+        ]
+      }
+    ]
+  },
+  {
+    id: "life",
+    name: "生活与金钱",
+    tag: "住房、消费、职业、人情与公共行为",
+    accent: "amber",
+    questions: [
+      {
+        id: "lf1",
+        title: "金钱观",
+        prompt: "钱对你来说主要意味着什么？",
+        options: [
+          { id: "save", label: "节俭攒钱", note: "存款带来安全感，能不花就不花", keywords: ["安全感"] },
+          { id: "enjoy", label: "及时行乐", note: "钱是体验的工具，该花就花", keywords: ["体验优先"] },
+          { id: "invest", label: "投资未来", note: "更愿意把钱投向长期回报", keywords: ["长期主义"] },
+          { id: "spend_on_people", label: "花在关系上", note: "请客、送礼、共同体验，钱要花在人身上", keywords: ["关系投资"] },
+          { id: "emergency", label: "应急金和保险优先", note: "先兜底，再谈消费和投资", keywords: ["风险兜底"] }
+        ]
+      },
+      {
+        id: "lf2",
+        title: "住房与负债",
+        prompt: "关于买房、租房和房贷，你更接近哪种？",
+        conflict: true,
+        options: [
+          { id: "must_buy", label: "尽量买房，有房才安", note: "房子是安全感，也是家庭根基", keywords: ["房产安全感"] },
+          { id: "lever_up", label: "能上车就上车，接受房贷", note: "先买再说，杠杆可以承受", keywords: ["杠杆上车"] },
+          { id: "long_rent", label: "长期租房，现金流优先", note: "不愿被房贷锁死，保留流动性", keywords: ["轻资产"] },
+          { id: "by_city_stage", label: "看城市和人生阶段", note: "一线租房、老家买房，或婚后再说", keywords: ["弹性选择"] },
+          { id: "family_support", label: "接受父母支持首付", note: "六个钱包也是现实，先把家安下来", keywords: ["代际支持"] }
+        ]
+      },
+      {
+        id: "lf3",
+        title: "消费与身份",
+        prompt: "你买东西时更看重哪些？",
+        type: "multi",
+        options: [
+          { id: "pragmatic", label: "实用主义", note: "能用就行，不为牌子多花钱", keywords: ["够用就好"] },
+          { id: "quality", label: "品质消费", note: "贵有贵的道理，耐用和体验更重要", keywords: ["品质"] },
+          { id: "brand", label: "品牌 / 符号", note: "消费是品味和身份的表达", keywords: ["身份表达"], excludes: ["minimal"] },
+          { id: "minimal", label: "极简 / 断舍离", note: "少即是多，拒绝过度消费", keywords: ["极简"], excludes: ["brand"] },
+          { id: "emotion", label: "为情绪价值 / 兴趣买单", note: "演唱会、手办、旅行，快乐也值得付费", keywords: ["情绪价值"] }
+        ]
+      },
+      {
+        id: "lf4",
+        title: "工作与生活",
+        prompt: "工作和生活，你的优先顺序是？",
+        conflict: true,
+        options: [
+          { id: "career_first", label: "事业优先", note: "拼搏期可以接受牺牲一部分生活", keywords: ["拼搏"] },
+          { id: "life_first", label: "生活优先", note: "工作是为了生活，不值得为工作牺牲一切", keywords: ["平衡"] },
+          { id: "stage", label: "看阶段调整", note: "不同人生阶段有不同重心", keywords: ["弹性"] },
+          { id: "stable_first", label: "稳定优先，考编/国企", note: "收入不一定最高，但确定性和保障重要", keywords: ["稳定优先"] },
+          { id: "lying_flat", label: "躺平 / 低欲望", note: "不卷，够用就好，拒绝过度竞争", keywords: ["低欲望"] }
+        ]
+      },
+      {
+        id: "lf5",
+        title: "职业选择",
+        prompt: "面对职业选择，你更看重什么？",
+        options: [
+          { id: "system", label: "编制 / 国企稳定", note: "抗风险、体面、父母也安心", keywords: ["体制稳定"] },
+          { id: "big_company", label: "大厂 / 高薪机会", note: "趁年轻多赚，接受高强度", keywords: ["高薪机会"] },
+          { id: "freelance", label: "自由职业 / 创业", note: "要自主性，也愿意承担不确定性", keywords: ["自主创业"] },
+          { id: "skill", label: "技能手艺，到哪都有饭吃", note: "不看平台看本事，靠专业立足", keywords: ["技能立身"] },
+          { id: "first_job", label: "先就业再择业", note: "现实为先，先有收入再慢慢调整", keywords: ["现实就业"] }
+        ]
+      },
+      {
+        id: "lf6",
+        title: "社交边界",
+        prompt: "你更喜欢哪些社交状态？",
+        type: "multi",
+        options: [
+          { id: "wide", label: "广交人脉", note: "朋友多路子广，愿意花时间维护关系", keywords: ["广结"] },
+          { id: "deep", label: "精选深交", note: "圈子小但深，重质不重量", keywords: ["小而深"] },
+          { id: "alone", label: "独处优先", note: "社交耗能，独处才是充电", keywords: ["独处"] },
+          { id: "separate", label: "工作与私人分开", note: "同事是同事，朋友是朋友，场景分明", keywords: ["场景分离"] },
+          { id: "online_offline", label: "线上活跃、线下社恐", note: "网上能聊，线下聚会能推就推", keywords: ["线上社交"] }
+        ]
+      },
+      {
+        id: "lf7",
+        title: "人情往来",
+        prompt: "份子钱、请客、亲戚人情，你更接受哪种？",
+        conflict: true,
+        options: [
+          { id: "rule", label: "按规矩来，礼尚往来", note: "别人给多少我回多少，不让对方吃亏", keywords: ["礼尚往来"] },
+          { id: "affordable", label: "量力而行，不攀比", note: "心意到了就行，不被人情绑架", keywords: ["量力而行"] },
+          { id: "simplify", label: "能免则免，简化关系", note: "不喜欢复杂人情，宁愿少来往", keywords: ["简化人情"] },
+          { id: "close_only", label: "看关系亲疏", note: "亲近的多给，普通的按最低标准", keywords: ["关系分层"] },
+          { id: "bookkeeping", label: "记账清楚，等价交换", note: "人情也是账，尽量对等", keywords: ["人情账本"] }
+        ]
+      },
+      {
+        id: "lf8",
+        title: "公共场合行为",
+        prompt: "在公共场合，你更接近哪些态度？",
+        type: "multi",
+        options: [
+          { id: "rules", label: "严格遵守规则", note: "排队、安静、不打扰别人，规则就是规则", keywords: ["规则意识"], excludes: ["flexible"] },
+          { id: "flexible", label: "灵活变通", note: "看情况，人情和方便有时比规则重要", keywords: ["人情"], excludes: ["rules"] },
+          { id: "remind", label: "主动提醒他人", note: "看到不文明行为愿意开口维护秩序", keywords: ["公共维护"], excludes: ["mind_own"] },
+          { id: "mind_own", label: "多一事不如少一事", note: "不惹麻烦，管好自己就行", keywords: ["不惹事"], excludes: ["remind"] },
+          { id: "report_staff", label: "找工作人员处理", note: "不正面冲突，让规则执行者出面", keywords: ["规则执行"] }
+        ]
+      }
+    ]
+  },
+  {
+    id: "moral",
+    name: "道德与公共态度",
+    tag: "诚信、忠诚、弱者、舆论与包容",
+    accent: "indigo",
+    questions: [
+      {
+        id: "mr1",
+        title: "诚信与善意谎言",
+        prompt: "为了不伤害别人，可以说谎吗？",
+        options: [
+          { id: "absolute_honest", label: "绝对诚实", note: "谎言无论大小都不好，宁可难听也要真", keywords: ["诚实至上"] },
+          { id: "white_lie", label: "善意谎言可接受", note: "为了不伤害人，适当隐瞒没问题", keywords: ["善意"] },
+          { id: "consequence", label: "看后果", note: "后果严重才需要说谎，小事无所谓", keywords: ["后果导向"] },
+          { id: "context", label: "看关系和场合", note: "没有统一标准，看对谁、在什么情境", keywords: ["情境伦理"] },
+          { id: "money_health", label: "涉及钱和健康必须真", note: "其他可以商量，这两件事不能瞒", keywords: ["底线诚信"] }
+        ]
+      },
+      {
+        id: "mr2",
+        title: "忠诚的边界",
+        prompt: "什么算“出轨”？",
+        conflict: true,
+        options: [
+          { id: "emotional", label: "精神出轨也算", note: "心思不在伴侣身上，就已经越界", keywords: ["严格边界"] },
+          { id: "physical", label: "身体出轨才算", note: "没有实质行为，就不算出轨", keywords: ["宽松边界"] },
+          { id: "degree", label: "看程度和态度", note: "具体问题具体看，愿意坦白和修复很重要", keywords: ["可协商"] },
+          { id: "open", label: "开放关系可接受", note: "关系形式可以多元，关键在双方共识", keywords: ["多元关系"] },
+          { id: "flirty_chat", label: "暧昧聊天 / 擦边也算越界", note: "不一定到身体，频繁暧昧已经伤信任", keywords: ["暧昧边界"] }
+        ]
+      },
+      {
+        id: "mr3",
+        title: "对弱者的态度",
+        prompt: "遇到需要帮助的陌生人，你通常怎么想？",
+        type: "multi",
+        options: [
+          { id: "help", label: "能帮就帮", note: "力所能及就伸把手，不帮会过意不去", keywords: ["主动助人"], excludes: ["boundary"] },
+          { id: "limited", label: "量力而行", note: "愿意帮，但先保证自己不被拖累", keywords: ["有限帮助"], excludes: ["boundary"] },
+          { id: "system", label: "靠制度解决", note: "个人帮助有限，应该推动制度和公共服务", keywords: ["制度优先"] },
+          { id: "boundary", label: "不介入他人因果", note: "各人有各人的路，不轻易介入", keywords: ["边界自守"], excludes: ["help", "limited"] },
+          { id: "clear_vulnerable", label: "优先帮老人小孩残障等", note: "弱势越明确，越愿意伸手", keywords: ["明确弱势"] }
+        ]
+      },
+      {
+        id: "mr4",
+        title: "公共事件站队",
+        prompt: "网上出现一个争议公共事件，你通常会用哪些方式判断？",
+        type: "multi",
+        options: [
+          { id: "facts_first", label: "先看事实证据", note: "等证据清楚再判断，不被情绪带跑", keywords: ["证据优先"] },
+          { id: "victim_first", label: "弱者 / 受害者优先", note: "先站在弱势一方，再等细节", keywords: ["弱者优先"] },
+          { id: "wait", label: "信息不全不站队", note: "不轻易表态，避免被反转打脸", keywords: ["谨慎表态"] },
+          { id: "trust_source", label: "跟随可信信源", note: "相信专业媒体或权威信息，不自己瞎猜", keywords: ["信任专业"] },
+          { id: "official_wait", label: "让子弹飞，等通报", note: "先不转发，等官方或多方交叉信息", keywords: ["等待通报"] }
+        ]
+      },
+      {
+        id: "mr5",
+        title: "网络言论的边界",
+        prompt: "网上的言论，底线应该在哪？",
+        type: "multi",
+        options: [
+          { id: "free_speech", label: "言论自由优先", note: "只要不违法，就应该允许说，包括难听的话", keywords: ["表达自由"] },
+          { id: "no_harm", label: "不伤害他人优先", note: "自由不能建立在网暴和伤害之上", keywords: ["免于伤害"] },
+          { id: "platform", label: "平台应该管理", note: "需要规则和审核，不能全靠自觉", keywords: ["平台责任"] },
+          { id: "self_discipline", label: "个人自律", note: "管好自己，不要求别人，也不指望平台", keywords: ["自我约束"] },
+          { id: "anti_cyberbully", label: "反对网暴和人肉", note: "观点可以争，不能搞人身攻击和曝光隐私", keywords: ["反网暴"] }
+        ]
+      },
+      {
+        id: "mr6",
+        title: "圈层与包容",
+        prompt: "遇到和你三观不合的人，你会？",
+        type: "multi",
+        options: [
+          { id: "filter", label: "三观不合不必来往", note: "合不来就拉开距离，筛选朋友圈", keywords: ["筛选"], excludes: ["tolerate", "live_and_let"] },
+          { id: "tolerate", label: "求同存异", note: "可以有分歧，但保持基本尊重", keywords: ["包容"], excludes: ["filter"] },
+          { id: "intervene", label: "看到不对要说", note: "如果对方观点有问题，愿意指出来", keywords: ["积极干预"], excludes: ["live_and_let"] },
+          { id: "live_and_let", label: "各自安好", note: "不评价别人的选择，也不让别人评价我", keywords: ["不评价"], excludes: ["filter", "intervene"] },
+          { id: "block_online_polite_offline", label: "线上拉黑、线下客气", note: "不撕破脸，但减少线上交集", keywords: ["社交降级"] }
+        ]
+      },
+      {
+        id: "mr7",
+        title: "规则与变通",
+        prompt: "遇到插队、占座、公共场合外放声音这类事，你更接近？",
+        options: [
+          { id: "rule_first", label: "规则优先，愿意提醒或制止", note: "公共秩序需要有人维护", keywords: ["规则优先"] },
+          { id: "not_my_business", label: "不损害我就行", note: "多一事不如少一事", keywords: ["明哲保身"] },
+          { id: "staff", label: "找工作人员处理", note: "不正面冲突，让管理者出面", keywords: ["制度处理"] },
+          { id: "photo_expose", label: "拍照曝光", note: "让舆论和规则一起施压", keywords: ["曝光监督"] },
+          { id: "context_rule", label: "看情况和安全风险", note: "对方明显不讲理时，先保护自己", keywords: ["情境判断"] }
+        ]
+      },
+      {
+        id: "mr8",
+        title: "科技与隐私",
+        prompt: "面对人脸识别、AI 换脸、App 过度收集信息，你更接近？",
+        options: [
+          { id: "convenience", label: "便利优先，愿意让渡部分隐私", note: "只要好用，授权一些信息可以接受", keywords: ["便利优先"] },
+          { id: "privacy_first", label: "隐私优先，谨慎授权", note: "能不给人脸就不给，权限尽量关", keywords: ["隐私优先"] },
+          { id: "by_platform", label: "看平台和用途", note: "大平台、明确用途可以，来路不明不行", keywords: ["用途判断"] },
+          { id: "strict_law", label: "支持严格立法监管", note: "个人防不住，必须靠法律和监管", keywords: ["法律监管"] },
+          { id: "nothing_to_hide", label: "无所谓，普通人没隐私可泄露", note: "觉得自己不是目标，方便最重要", keywords: ["隐私无所谓"] }
+        ]
+      }
+    ]
+  }
+];
+
+/* ============================================================
+   状态与工具
+   ============================================================ */
+const state = {}; // { questionId: [optionId, ...] }
+const ALL_QUESTIONS = DATA.flatMap(b => b.questions);
+const QUESTION_MAP = Object.fromEntries(ALL_QUESTIONS.map(q => [q.id, q]));
+
+let toastTimer;
+function toast(msg) {
+  let el = document.getElementById("toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+/* ============================================================
+   渲染
+   ============================================================ */
+function renderSurvey() {
+  const main = document.getElementById("survey");
+  main.innerHTML = DATA.map(block => `
+    <section class="block" data-accent="${block.accent}">
+      <div class="block-head">
+        <h2>${block.name}</h2>
+        <span class="block-tag">${block.tag}</span>
+      </div>
+      ${block.questions.map((q, qi) => renderQuestion(q, qi)).join("")}
+    </section>
+  `).join("");
+}
+
+function renderQuestion(q, qi) {
+  const baseHint = q.hint || "";
+  const multiHint = q.type === "multi"
+    ? "可多选；标「互斥」的选项不能与相关选项同时选中。"
+    : "";
+  const hintText = [baseHint, multiHint].filter(Boolean).join(" ");
+
+  return `
+    <article class="q" data-qid="${q.id}">
+      <div class="q-head">
+        <span class="q-index">${qi + 1}</span>
+        <div class="q-head-text">
+          <h3>
+            ${q.title}
+            ${q.conflict ? '<span class="badge-conflict">⚡ 高分歧</span>' : ""}
+            ${q.type === "multi" ? '<span class="badge-multi">可多选</span>' : ""}
+          </h3>
+          <p class="q-prompt">${q.prompt}</p>
+          ${hintText ? `<p class="q-hint">${hintText}</p>` : ""}
+        </div>
+      </div>
+      <div class="options">
+        ${q.options.map(o => renderOption(q, o)).join("")}
+      </div>
+    </article>
+  `;
+}
+
+function renderOption(q, o) {
+  const isExclusive = o.exclusive || (Array.isArray(o.excludes) && o.excludes.length > 0);
+  return `
+    <button type="button"
+      class="opt"
+      data-opt="${o.id}">
+      <span class="opt-label">
+        ${o.label}
+        ${isExclusive ? '<span class="opt-tag">互斥</span>' : ""}
+      </span>
+      ${o.note ? `<span class="opt-note">${o.note}</span>` : ""}
+    </button>
+  `;
+}
+
+/* ============================================================
+   交互
+   ============================================================ */
+document.getElementById("survey").addEventListener("click", e => {
+  const btn = e.target.closest(".opt");
+  if (!btn) return;
+
+  const qEl = btn.closest(".q");
+  const qid = qEl.dataset.qid;
+  const optId = btn.dataset.opt;
+  const q = QUESTION_MAP[qid];
+  const opt = q && q.options.find(o => o.id === optId);
+  if (!q || !opt) return;
+
+  if (q.type === "multi") {
+    let arr = state[qid] ? [...state[qid]] : [];
+
+    if (arr.includes(optId)) {
+      arr = arr.filter(id => id !== optId);
+    } else {
+      const blocked = new Set();
+
+      // 当前选项排斥的选项
+      (opt.excludes || []).forEach(id => blocked.add(id));
+
+      // 其他选项排斥当前选项
+      q.options.forEach(o => {
+        if ((o.excludes || []).includes(optId)) blocked.add(o.id);
+      });
+
+      // 如果选项声明为全局 exclusive，则清空其他所有选项
+      if (opt.exclusive) {
+        q.options.forEach(o => {
+          if (o.id !== optId) blocked.add(o.id);
+        });
+      }
+
+      arr = arr.filter(id => !blocked.has(id));
+      arr.push(optId);
+    }
+
+    if (arr.length) state[qid] = arr;
+    else delete state[qid];
+  } else {
+    state[qid] = [optId];
+  }
+
+  syncQuestionSelection(qEl, qid);
+  updateProgress();
+});
+
+function syncQuestionSelection(qEl, qid) {
+  const selected = state[qid] || [];
+  qEl.querySelectorAll(".opt").forEach(el => {
+    el.classList.toggle("selected", selected.includes(el.dataset.opt));
+  });
+}
+
+function updateProgress() {
+  const total = ALL_QUESTIONS.length;
+  let done = 0;
+  ALL_QUESTIONS.forEach(q => {
+    const arr = state[q.id];
+    if (Array.isArray(arr) && arr.length > 0) done++;
+  });
+  document.getElementById("progressFill").style.width =
+    (total ? (done / total) * 100 : 0) + "%";
+  document.getElementById("progressText").textContent = `${done} / ${total}`;
+}
+
+/* ============================================================
+   报告
+   ============================================================ */
+function getSelectedOptions(q) {
+  const ids = state[q.id] || [];
+  return ids
+    .map(id => q.options.find(o => o.id === id))
+    .filter(Boolean);
+}
+
+function buildReport() {
+  const reportEl = document.getElementById("report");
+
+  const total = ALL_QUESTIONS.length;
+  let done = 0;
+  ALL_QUESTIONS.forEach(q => {
+    const arr = state[q.id];
+    if (Array.isArray(arr) && arr.length > 0) done++;
+  });
+
+  const date = new Date().toLocaleDateString("zh-CN", {
+    year: "numeric", month: "long", day: "numeric"
+  });
+
+  /* 关键词云 */
+  const keywords = [];
+  ALL_QUESTIONS.forEach(q => {
+    getSelectedOptions(q).forEach(o => {
+      (o.keywords || []).forEach(k => {
+        if (!keywords.includes(k)) keywords.push(k);
+      });
+    });
+  });
+
+  let html = `
+    <div class="report-head">
+      <h2>你的社交三观画像</h2>
+      <p class="report-sub">${date} · 已完成 ${done} / ${total} 题</p>
+    </div>
+    <div class="report-tip">
+      网上的“三观合不合”，其实不是三句口号，而是下面这些具体子项的排列组合。
+      你可以把这份报告发给朋友或伴侣，逐项对比：
+      <strong>哪几项一致、哪几项分歧、哪些分歧可以协商、哪些是底线。</strong>
+      多选题会显示你选中的多个倾向；互斥选项不会同时出现。
+    </div>
+  `;
+
+  if (keywords.length) {
+    html += `
+      <div class="keyword-cloud">
+        ${keywords.map(k => `<span class="kw">${k}</span>`).join("")}
+      </div>
+    `;
+  }
+
+  DATA.forEach(block => {
+    html += `<div class="report-block" data-accent="${block.accent}">`;
+    html += `<h3>${block.name}</h3>`;
+
+    block.questions.forEach(q => {
+      const opts = getSelectedOptions(q);
+      html += `
+        <div class="report-item">
+          <div class="ri-key">
+            ${q.title}
+            ${q.conflict ? '<span class="ri-flag">⚡</span>' : ""}
+          </div>
+          <div class="ri-val">
+            ${opts.length
+              ? opts.map(o => `<span class="chip">${o.label}</span>`).join("")
+              : `<span class="chip empty">未作答</span>`}
+          </div>
+        </div>`;
+    });
+
+    html += `</div>`;
+  });
+
+  if (done < total) {
+    html += `<div class="report-warn">还有 ${total - done} 题没作答，报告中显示为「未作答」。</div>`;
+  }
+
+  html += `
+    <div class="report-actions">
+      <button class="btn ghost" id="copyBtn">复制为文本</button>
+    </div>
+  `;
+
+  reportEl.innerHTML = html;
+  reportEl.classList.remove("hidden");
+  reportEl.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  document.getElementById("copyBtn").addEventListener("click", copyReport);
+}
+
+function copyReport() {
+  const lines = ["【我的社交三观画像】", ""];
+
+  DATA.forEach(block => {
+    lines.push(`## ${block.name}`);
+    block.questions.forEach(q => {
+      const opts = getSelectedOptions(q);
+      const value = opts.length ? opts.map(o => o.label).join("、") : "未作答";
+      lines.push(`- ${q.title}：${value}${q.conflict ? "（高分歧区）" : ""}`);
+    });
+    lines.push("");
+  });
+
+  lines.push("提示：三观不是标签，是一张可对比、可协商的清单。先定位分歧在哪个子项，再讨论能不能接受。");
+
+  const text = lines.join("\n");
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => toast("已复制到剪贴板"),
+      () => toast("复制失败，请手动选择")
+    );
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); toast("已复制到剪贴板"); }
+    catch (e) { toast("复制失败"); }
+    document.body.removeChild(ta);
+  }
+}
+
+/* ============================================================
+   按钮绑定
+   ============================================================ */
+document.getElementById("reportBtn").addEventListener("click", () => {
+  buildReport();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  Object.keys(state).forEach(k => delete state[k]);
+  document.querySelectorAll(".opt.selected")
+    .forEach(el => el.classList.remove("selected"));
+  document.getElementById("report").classList.add("hidden");
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+/* ============================================================
+   初始化
+   ============================================================ */
+renderSurvey();
+updateProgress();
+</script>
+</body>
+</html>

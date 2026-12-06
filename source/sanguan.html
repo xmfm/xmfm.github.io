@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三观地图 · 哲学版问卷</title>
+<style>
+:root {
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+.app { max-width: 820px; margin: 0 auto; padding: 40px 20px 100px; }
+
+/* ---------- 头部 ---------- */
+header { text-align: center; margin-bottom: 40px; }
+header h1 {
+  font-size: 34px;
+  letter-spacing: 4px;
+  font-weight: 800;
+  background: linear-gradient(90deg, #3b82f6, #10b981, #8b5cf6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+header .sub { color: var(--muted); font-size: 15px; margin-top: 10px; }
+.progress-wrap { display: flex; align-items: center; gap: 12px; margin-top: 28px; }
+.progress-bar {
+  flex: 1; height: 8px; background: #e2e8f0;
+  border-radius: 99px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; width: 0;
+  background: linear-gradient(90deg, #3b82f6, #10b981, #8b5cf6);
+  border-radius: 99px; transition: width .35s ease;
+}
+.progress-text {
+  font-size: 13px; color: var(--muted);
+  font-variant-numeric: tabular-nums; min-width: 52px; text-align: right;
+}
+
+/* ---------- 区块强调色 ---------- */
+.block[data-accent="blue"],
+.report-block[data-accent="blue"]   { --accent: #3b82f6; --accent-soft: #dbeafe; --accent-ink: #1d4ed8; }
+.block[data-accent="green"],
+.report-block[data-accent="green"]  { --accent: #10b981; --accent-soft: #d1fae5; --accent-ink: #047857; }
+.block[data-accent="purple"],
+.report-block[data-accent="purple"] { --accent: #8b5cf6; --accent-soft: #ede9fe; --accent-ink: #6d28d9; }
+
+.block { margin-bottom: 44px; }
+.block-head {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 16px; padding-left: 4px; flex-wrap: wrap;
+}
+.block-head h2 { font-size: 22px; letter-spacing: 1px; color: var(--accent-ink); }
+.block-tag {
+  font-size: 12px; color: var(--accent-ink);
+  background: var(--accent-soft);
+  padding: 3px 10px; border-radius: 99px;
+}
+
+/* ---------- 题目卡片 ---------- */
+.q {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+}
+.q-head { display: flex; gap: 12px; margin-bottom: 14px; }
+.q-index {
+  flex: 0 0 auto;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 13px; font-weight: 700;
+  display: grid; place-items: center;
+  margin-top: 2px;
+}
+.q-head h3 { font-size: 17px; font-weight: 700; }
+.q-prompt { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.q-hint {
+  font-size: 12px; color: var(--accent-ink);
+  background: var(--accent-soft);
+  display: inline-block;
+  padding: 3px 10px; border-radius: 8px;
+  margin-top: 8px; line-height: 1.5;
+}
+
+/* ---------- 选项 ---------- */
+.options { display: flex; flex-direction: column; gap: 8px; }
+.opt {
+  display: flex; flex-direction: column; gap: 2px;
+  text-align: left; width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: #f8fafc;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  transition: border-color .15s, background .15s, transform .1s;
+}
+.opt:hover { border-color: var(--accent); background: #fff; }
+.opt:active { transform: scale(.995); }
+.opt.selected { border-color: var(--accent); background: var(--accent-soft); }
+.opt-label { font-weight: 600; }
+.opt.selected .opt-label { color: var(--accent-ink); }
+.opt-note { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* 层级：子项缩进 + 父项左边条 */
+.opt.depth-1 { margin-left: 24px; width: calc(100% - 24px); }
+.opt.depth-1 .opt-label::before {
+  content: "↳ ";
+  color: #94a3b8;
+  font-weight: 400;
+}
+.opt.depth-2 {
+  margin-left: 48px; width: calc(100% - 48px);
+  font-size: 14px; padding: 10px 14px;
+}
+.opt.depth-2 .opt-label::before {
+  content: "↳ ";
+  color: #cbd5e1;
+  font-weight: 400;
+}
+.opt.has-children { border-left: 3px solid var(--accent); }
+
+/* ---------- 底部按钮 ---------- */
+.actions { display: flex; gap: 12px; justify-content: center; margin-top: 32px; }
+.btn {
+  font-family: inherit; font-size: 15px; font-weight: 600;
+  padding: 12px 28px; border-radius: 99px;
+  border: none; cursor: pointer; transition: all .15s;
+}
+.btn.primary {
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, .3);
+}
+.btn.primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99, 102, 241, .4); }
+.btn.ghost {
+  background: #fff; color: var(--muted);
+  border: 1.5px solid var(--line);
+}
+.btn.ghost:hover { border-color: var(--muted); color: var(--ink); }
+
+/* ---------- 报告 ---------- */
+.report {
+  margin-top: 56px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgba(15, 23, 42, .06);
+}
+.report.hidden { display: none; }
+.report-head { text-align: center; margin-bottom: 28px; }
+.report-head h2 { font-size: 24px; letter-spacing: 2px; }
+.report-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.report-block { margin-bottom: 26px; }
+.report-block h3 {
+  font-size: 18px; color: var(--accent-ink);
+  margin-bottom: 12px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.report-item { display: flex; gap: 12px; padding: 6px 0; font-size: 14px; }
+.ri-key { flex: 0 0 120px; color: var(--muted); }
+.ri-val { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--accent-soft, #e2e8f0);
+  color: var(--accent-ink, #334155);
+  font-size: 13px;
+  font-weight: 600;
+}
+.chip.empty { background: #f1f5f9; color: #94a3b8; font-weight: 400; }
+.report-warn {
+  background: #fef3c7; color: #92400e;
+  font-size: 13px; padding: 10px 16px;
+  border-radius: 10px; margin-top: 8px;
+}
+.report-actions {
+  display: flex; justify-content: center;
+  margin-top: 24px; padding-top: 20px;
+  border-top: 1px dashed var(--line);
+}
+
+/* ---------- Toast ---------- */
+#toast {
+  position: fixed;
+  left: 50%; bottom: 40px;
+  transform: translateX(-50%) translateY(20px);
+  background: #0f172a; color: #fff;
+  padding: 10px 20px; border-radius: 999px;
+  font-size: 14px;
+  opacity: 0; pointer-events: none;
+  transition: all .25s;
+  z-index: 100;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 600px) {
+  header h1 { font-size: 26px; letter-spacing: 2px; }
+  .report-item { flex-direction: column; gap: 4px; }
+  .ri-key { flex: none; }
+  .opt.depth-1 { margin-left: 14px; width: calc(100% - 14px); }
+  .opt.depth-2 { margin-left: 28px; width: calc(100% - 28px); }
+  .report { padding: 22px 18px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>三观地图</h1>
+    <p class="sub">用哲学的方式，把你的世界观、人生观、价值观拆开看清楚。</p>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 / 0</span>
+    </div>
+  </header>
+
+  <main id="survey"></main>
+
+  <div class="actions">
+    <button id="resetBtn" class="btn ghost">重来</button>
+    <button id="reportBtn" class="btn primary">生成我的三观报告</button>
+  </div>
+
+  <section id="report" class="report hidden"></section>
+</div>
+
+<script>
+/* ============================================================
+   数据层
+   ============================================================ */
+const DATA = [
+  {
+    id: "worldview",
+    name: "世界观",
+    tag: "实在的结构 · 知识的边界 · 超越与位置",
+    accent: "blue",
+    questions: [
+      {
+        id: "w1",
+        title: "本体论图景",
+        prompt: "如果只能留下一句话描述「世界最底层是什么」，你会选哪句？",
+        hint: "层级关系：还原论物理主义、非还原物理主义 ⊂ 物理主义 ⊂ 自然主义；实体二元论、属性二元论 ⊂ 心物二元论 ⊂ 非自然主义",
+        type: "single",
+        options: [
+          { id: "naturalism", label: "自然主义（广义）", depth: 0, note: "一切都在自然之内，不存在超自然实体或力量" },
+          { id: "physicalism", parent: "naturalism", label: "物理主义", depth: 1, note: "存在的一切最终由物理事实决定" },
+          { id: "reductive_phys", parent: "physicalism", label: "还原论物理主义", depth: 2, note: "心灵、生命、社会最终都能还原为物理过程" },
+          { id: "nonreductive_phys", parent: "physicalism", label: "非还原物理主义", depth: 2, note: "底层是物理的，但高层属性有独立的解释力" },
+          { id: "nonreductive_nat", parent: "naturalism", label: "非还原自然主义", depth: 1, note: "自然之内，心灵与生命有不可还原的属性" },
+          { id: "emergentism", parent: "naturalism", label: "涌现论", depth: 1, note: "复杂系统涌现出新的因果层次，不能完全还原" },
+          { id: "neutral_monism", parent: "naturalism", label: "中立一元论 / 泛心论", depth: 1, note: "心与物是同一中立实在的两面，意识性普遍存在" },
+          { id: "nonnaturalism", label: "非自然主义", depth: 0, note: "自然不是全部实在，存在超越自然的层面" },
+          { id: "dualism", parent: "nonnaturalism", label: "心物二元论", depth: 1, note: "心灵与物质是两类不同的实在" },
+          { id: "substance_dualism", parent: "dualism", label: "实体二元论", depth: 2, note: "心灵是一种独立的实体" },
+          { id: "property_dualism", parent: "dualism", label: "属性二元论", depth: 2, note: "只有一种实体，但心理属性不可还原为物理属性" },
+          { id: "idealism", parent: "nonnaturalism", label: "观念论", depth: 1, note: "实在是心灵、意识或精神的结构" },
+          { id: "theism_onto", parent: "nonnaturalism", label: "有神论 / 目的论", depth: 1, note: "世界有超越的根据，或内在地朝向某个目的" }
+        ]
+      },
+      {
+        id: "w2",
+        title: "知识的第一来源",
+        prompt: "你凭什么说自己「知道」某件事？",
+        hint: "这里问的是知识最根本的担保，而不是具体学科的步骤",
+        type: "single",
+        options: [
+          { id: "empiricism", label: "经验主义", depth: 0, note: "知识主要来自感觉经验，先天知识非常有限" },
+          { id: "naive_empiricism", parent: "empiricism", label: "朴素经验主义", depth: 1, note: "观察如实反映世界，实验与归纳是王道" },
+          { id: "theory_laden", parent: "empiricism", label: "理论负载的经验主义", depth: 1, note: "观察总带着理论框架，知识是整体修正的" },
+          { id: "rationalism", label: "理性主义", depth: 0, note: "理性可以把握世界的基本结构" },
+          { id: "a_priori", parent: "rationalism", label: "先天知识论", depth: 1, note: "数学、逻辑与某些形而上学原理不依赖经验" },
+          { id: "transcendental", parent: "rationalism", label: "先验论证", depth: 1, note: "从「经验如何可能」反推主体的构成条件" },
+          { id: "constructivism_ep", label: "康德式建构论", depth: 0, note: "知识＝主体结构 × 经验材料，两边都不够单独用" },
+          { id: "testimonialism", label: "证词主义 / 社会认识论", depth: 0, note: "大部分知识依赖专家、制度与社会信任" },
+          { id: "pragmatism_ep", label: "实用主义", depth: 0, note: "真理由实践效果与探究共同体的检验决定" },
+          { id: "phenomenology_ep", label: "现象学直观", depth: 0, note: "回到事情本身，本质可以被直观地把握" },
+          { id: "fallibilism", label: "可错论", depth: 0, note: "没有不可错的起点，知识是不断修正的过程" },
+          { id: "skepticism", label: "怀疑论", depth: 0, note: "知识门槛极高，普遍怀疑是唯一可靠的起点" }
+        ]
+      },
+      {
+        id: "w3",
+        title: "真理观",
+        prompt: "当你说一句话「是真的」，你究竟在说什么？",
+        type: "single",
+        options: [
+          { id: "correspondence", label: "符合论", depth: 0, note: "真＝命题与实在相符合" },
+          { id: "coherence", label: "融贯论", depth: 0, note: "真＝在信念系统中彼此融贯、相互支撑" },
+          { id: "pragmatist_truth", label: "实用主义真理观", depth: 0, note: "真＝在实践中有用、能通过检验" },
+          { id: "consensus", label: "共识论", depth: 0, note: "真＝理想商谈条件下可达成的一致" },
+          { id: "deflationary", label: "紧缩论 / 冗余论", depth: 0, note: "「是真的」并没有增加实质内容" },
+          { id: "perspectivism", label: "视角主义", depth: 0, note: "没有无视角的真理，只有不同视角的有效性" },
+          { id: "pluralism_truth", label: "真理多元论", depth: 0, note: "不同领域适用不同的真理标准" }
+        ]
+      },
+      {
+        id: "w4",
+        title: "科学在知识地图中的位置",
+        prompt: "科学在你的知识版图里处于什么位置？",
+        type: "single",
+        options: [
+          { id: "scientism", label: "科学主义", depth: 0, note: "科学是唯一可靠的知识形式" },
+          { id: "strong_scientism", parent: "scientism", label: "强科学主义", depth: 1, note: "伦理、美学、意义问题最终也应由科学接管" },
+          { id: "weak_scientism", parent: "scientism", label: "弱科学主义", depth: 1, note: "科学是知识的典范，但不必吞并一切领域" },
+          { id: "science_limited", label: "科学有限论", depth: 0, note: "科学很强，但哲学、人文有独立地位" },
+          { id: "methodological_pluralism", label: "方法论多元主义", depth: 0, note: "不同领域有不同方法，彼此没有统一等级" },
+          { id: "hermeneutics", label: "诠释主义", depth: 0, note: "人类的意义需要「理解」，不能只靠因果说明" },
+          { id: "naturalized_humanities", label: "自然化的人文", depth: 0, note: "人文研究最终要接入经验科学的证据链" },
+          { id: "social_construction", label: "科学的社会建构论", depth: 0, note: "科学知识也受权力、制度与共识塑造" }
+        ]
+      },
+      {
+        id: "w5",
+        title: "宗教与超越",
+        prompt: "你如何看待宗教或超越维度？",
+        type: "single",
+        options: [
+          { id: "atheism", label: "无神论", depth: 0, note: "不存在神或超越者" },
+          { id: "strong_atheism", parent: "atheism", label: "强无神论", depth: 1, note: "神不存在是可以被论证的结论" },
+          { id: "weak_atheism", parent: "atheism", label: "弱无神论", depth: 1, note: "没有理由相信，但不必宣称已经证伪" },
+          { id: "agnosticism", label: "不可知论", depth: 0, note: "超越问题原则上无法判定" },
+          { id: "permanent_agnostic", parent: "agnosticism", label: "永久不可知", depth: 1, note: "这类问题超出人类认知能力" },
+          { id: "suspension", parent: "agnosticism", label: "悬置判断", depth: 1, note: "证据不足时保持开放，随时可修正" },
+          { id: "theism_rel", label: "有神论", depth: 0, note: "存在神或超越根据" },
+          { id: "personal_god", parent: "theism_rel", label: "人格神 / 启示宗教", depth: 1, note: "神有位格、会启示、与人有关系" },
+          { id: "deism", parent: "theism_rel", label: "自然神论", depth: 1, note: "有超越的第一因，但不介入世界" },
+          { id: "pantheism", label: "泛神论 / 内在超越", depth: 0, note: "神圣内在于世界，而非在彼岸" },
+          { id: "panentheism", label: "万有在神论", depth: 0, note: "世界在神之中，神又超出世界" },
+          { id: "spirituality", label: "非宗教精神性", depth: 0, note: "有精神体验与敬畏，但不接受教义体系" }
+        ]
+      },
+      {
+        id: "w6",
+        title: "心身与意识",
+        prompt: "意识和身体是什么关系？",
+        type: "single",
+        options: [
+          { id: "phys_mind", label: "物理主义", depth: 0, note: "意识就是（或随附于）物理过程" },
+          { id: "identity_theory", parent: "phys_mind", label: "同一论", depth: 1, note: "心理状态就是大脑状态" },
+          { id: "functionalism", parent: "phys_mind", label: "功能主义", depth: 1, note: "重要的是功能组织，基质可以是碳也可以是硅" },
+          { id: "eliminativism", label: "取消主义 / 幻觉论", depth: 0, note: "常识的「心灵」「意识」概念本身可疑" },
+          { id: "prop_dualism", label: "属性二元论", depth: 0, note: "意识有不可还原的现象属性" },
+          { id: "panpsychism_mind", label: "泛心论", depth: 0, note: "意识性普遍存在于自然之中" },
+          { id: "enactivism", label: "生成主义 / 具身认知", depth: 0, note: "意识来自身体与环境的互动，而非脑内表征" },
+          { id: "mysterianism", label: "神秘主义", depth: 0, note: "意识难题超出人类的概念框架，永远无法解决" }
+        ]
+      },
+      {
+        id: "w7",
+        title: "人在自然中的位置",
+        prompt: "人类在自然中处于什么位置？",
+        type: "single",
+        options: [
+          { id: "continuity", label: "自然连续论", depth: 0, note: "人只是动物的一种，没有本质断裂" },
+          { id: "exceptionalism", label: "人类例外论", depth: 0, note: "理性与道德让人类特殊" },
+          { id: "stewardship", label: "托管论", depth: 0, note: "人类的特殊性带来守护自然的责任" },
+          { id: "ecological", label: "生态整体论", depth: 0, note: "关系网络与生态系统优先于个体" },
+          { id: "nonanthro", label: "非人类中心论", depth: 0, note: "自然的价值不限于对人的用处" },
+          { id: "transhumanism", label: "超人类主义", depth: 0, note: "人的本性本身是可以被主动改造的" }
+        ]
+      },
+      {
+        id: "w8",
+        title: "时间与因果",
+        prompt: "世界的变化是怎么发生的？",
+        type: "single",
+        options: [
+          { id: "determinism_world", label: "严格决定论", depth: 0, note: "给定初始条件，一切后续状态都被唯一确定" },
+          { id: "indeterminism", label: "非决定论 / 概率", depth: 0, note: "世界在底层含有真正的随机性" },
+          { id: "block_universe", label: "块宇宙", depth: 0, note: "过去、现在、未来同样实在，时间并不流动" },
+          { id: "presentism", label: "现在主义", depth: 0, note: "只有当下是实在的，未来尚未存在" },
+          { id: "process", label: "过程哲学", depth: 0, note: "世界的基本单位是事件与过程，而非实体" },
+          { id: "causal_pluralism", label: "因果多元论", depth: 0, note: "因果不是单一关系，不同层次各有其因果" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "lifeview",
+    name: "人生观",
+    tag: "意义 · 自由 · 幸福 · 死亡 · 自我",
+    accent: "green",
+    questions: [
+      {
+        id: "l1",
+        title: "意义来源",
+        prompt: "人生意义从哪里来？",
+        type: "single",
+        options: [
+          { id: "obj_given", label: "客观给定", depth: 0, note: "宇宙、神或理性秩序赋予意义" },
+          { id: "divine_meaning", parent: "obj_given", label: "神圣给定", depth: 1, note: "意义来自超越者的召唤或安排" },
+          { id: "cosmic_purpose", parent: "obj_given", label: "宇宙目的论", depth: 1, note: "自然本身有方向，人应顺应它" },
+          { id: "subj_construct", label: "主观建构", depth: 0, note: "意义由自己创造" },
+          { id: "existential_create", parent: "subj_construct", label: "存在主义式创造", depth: 1, note: "先存在，再通过选择定义自己" },
+          { id: "narrative_meaning", parent: "subj_construct", label: "自我叙事", depth: 1, note: "意义来自把自己的一生讲成一个连贯的故事" },
+          { id: "relational", label: "关系生成", depth: 0, note: "意义在爱、承诺与共同体中生成" },
+          { id: "immanent", label: "实践内在", depth: 0, note: "意义在具体活动中实现，不必向外求" },
+          { id: "absurd", label: "荒诞与反抗", depth: 0, note: "世界无意义，但人仍可清醒地反抗与热爱" },
+          { id: "nihilism", label: "虚无接受", depth: 0, note: "没有终极意义，但仍可以认真生活" }
+        ]
+      },
+      {
+        id: "l2",
+        title: "自由与责任",
+        prompt: "你如何看待自由意志？",
+        type: "single",
+        options: [
+          { id: "hard_det", label: "硬决定论", depth: 0, note: "一切都被决定，责任需要重新理解" },
+          { id: "compatibilism", label: "相容论", depth: 0, note: "自由＝出于自己的理由且不受胁迫，与决定论相容" },
+          { id: "reasons_responsive", parent: "compatibilism", label: "理由响应式", depth: 1, note: "能对理由作出反应，就算自由" },
+          { id: "hierarchical", parent: "compatibilism", label: "二阶欲望模型", depth: 1, note: "自由在于你的选择符合你更高阶的意愿" },
+          { id: "libertarian_fw", label: "自由意志论", depth: 0, note: "存在真正的非决定选择" },
+          { id: "agent_causation", parent: "libertarian_fw", label: "行动者因果", depth: 1, note: "行动者本身是新的因果起点" },
+          { id: "free_skeptic", label: "自由怀疑论 / 幻觉论", depth: 0, note: "「自由」这个概念本身就可疑" },
+          { id: "social_freedom", label: "关系性自由", depth: 0, note: "自由是制度与关系问题，不只是形而上学问题" }
+        ]
+      },
+      {
+        id: "l3",
+        title: "幸福与好生活",
+        prompt: "什么样的人生算过得好？",
+        type: "single",
+        options: [
+          { id: "hedonism", label: "快乐主义", depth: 0, note: "快乐最大化、痛苦最小化" },
+          { id: "sensory_hedonism", parent: "hedonism", label: "感觉快乐主义", depth: 1, note: "以当下的感受质量为准" },
+          { id: "preference", parent: "hedonism", label: "偏好满足论", depth: 1, note: "让偏好得到满足就是好" },
+          { id: "eudaimonia", label: "实现论", depth: 0, note: "潜能与德性的实现" },
+          { id: "need_sat", label: "需求满足论", depth: 0, note: "客观需求被满足才叫好生活" },
+          { id: "stoic", label: "斯多葛式", depth: 0, note: "控制判断与欲望，接受不可控之事" },
+          { id: "experiential", label: "体验主义", depth: 0, note: "体验质量优先于外在成就" },
+          { id: "flow", label: "投入论 / 心流", depth: 0, note: "全神贯注地做事本身就是好生活" },
+          { id: "relational_well", label: "关系论", depth: 0, note: "幸福主要来自关系的质量" }
+        ]
+      },
+      {
+        id: "l4",
+        title: "死亡态度",
+        prompt: "你如何面对必死这件事？",
+        type: "single",
+        options: [
+          { id: "fear_death", label: "畏惧 / 回避", depth: 0, note: "死亡是威胁，倾向回避" },
+          { id: "accept_finite", label: "接受有限", depth: 0, note: "有限性反而使生活可贵" },
+          { id: "religious_beyond", label: "宗教超越", depth: 0, note: "寄望来世或超越" },
+          { id: "being_toward_death", label: "向死而生", depth: 0, note: "死亡反思驱动当下的选择" },
+          { id: "epicurean", label: "伊壁鸠鲁式", depth: 0, note: "死亡与我无干：我在时它不在，它在时我不在" },
+          { id: "legacy", label: "不朽工程", depth: 0, note: "通过作品、子女或影响延续自己" }
+        ]
+      },
+      {
+        id: "l5",
+        title: "自我与关系",
+        prompt: "自我和关系，哪个更基本？",
+        type: "single",
+        options: [
+          { id: "atomic", label: "原子个体", depth: 0, note: "自我先于关系" },
+          { id: "relational_self", label: "关系自我", depth: 0, note: "自我由关系构成" },
+          { id: "collective", label: "集体优先", depth: 0, note: "共同体大于个体" },
+          { id: "dialogical", label: "对话自我", depth: 0, note: "自我在与他者的对话中形成" },
+          { id: "narrative_self", label: "叙事自我", depth: 0, note: "自我是一个不断被讲述的故事" },
+          { id: "no_self", label: "无我 / 过程自我", depth: 0, note: "没有固定的自我，只有流动的过程" }
+        ]
+      },
+      {
+        id: "l6",
+        title: "苦难与逆境",
+        prompt: "你如何看待人生中的苦难？",
+        type: "single",
+        options: [
+          { id: "growth", label: "成长契机", depth: 0, note: "苦难可以磨炼人，带来转变" },
+          { id: "stoic_accept", label: "承受与接纳", depth: 0, note: "重要的是如何回应，而不是如何避免" },
+          { id: "protest", label: "抗议与改造", depth: 0, note: "不应美化苦难，能消除的就要消除" },
+          { id: "meaning_making", label: "赋予意义", depth: 0, note: "苦难本身无意义，但人可以赋予它意义" },
+          { id: "compassion", label: "共情与陪伴", depth: 0, note: "面对苦难，解释是次要的，陪伴是首要的" },
+          { id: "solidarity", label: "结构性视角", depth: 0, note: "很多个人苦难来自结构，需要集体解决" }
+        ]
+      },
+      {
+        id: "l7",
+        title: "生活重心",
+        prompt: "你的时间与精力主要投向哪里？",
+        hint: "多选，最多选 3 项",
+        type: "multi",
+        max: 3,
+        options: [
+          { id: "career", label: "成就与职业", depth: 0, note: "" },
+          { id: "family", label: "家庭与亲密", depth: 0, note: "" },
+          { id: "explore", label: "体验与探索", depth: 0, note: "" },
+          { id: "public", label: "公共参与", depth: 0, note: "" },
+          { id: "spiritual", label: "精神修行", depth: 0, note: "" },
+          { id: "leisure", label: "闲适与友谊", depth: 0, note: "" },
+          { id: "learning", label: "学习与求真", depth: 0, note: "" },
+          { id: "health", label: "身体与健康", depth: 0, note: "" },
+          { id: "creation", label: "创造与作品", depth: 0, note: "" },
+          { id: "wealth", label: "财富与安全", depth: 0, note: "" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "values",
+    name: "价值观",
+    tag: "道德地位 · 规范框架 · 正义 · 亲密 · 公共善",
+    accent: "purple",
+    questions: [
+      {
+        id: "v1",
+        title: "元伦理立场",
+        prompt: "道德判断到底是什么？",
+        type: "single",
+        options: [
+          { id: "moral_realism", label: "道德实在论", depth: 0, note: "存在独立于人的道德事实" },
+          { id: "moral_naturalism", parent: "moral_realism", label: "道德自然主义", depth: 1, note: "道德事实就是某些自然事实（如福祉、痛苦）" },
+          { id: "moral_nonnaturalism", parent: "moral_realism", label: "道德非自然主义", depth: 1, note: "道德真理不可还原为自然事实，靠理性直觉把握" },
+          { id: "constructivism_m", label: "建构主义", depth: 0, note: "道德理由可以通过公共程序建构出来" },
+          { id: "kantian_construct", parent: "constructivism_m", label: "康德式建构", depth: 1, note: "可普遍化的程序产生道德约束" },
+          { id: "contractualist", parent: "constructivism_m", label: "契约式建构", depth: 1, note: "无法被合理拒绝的原则才有效" },
+          { id: "relativism", label: "相对主义", depth: 0, note: "道德依赖于文化或个人" },
+          { id: "cultural_rel", parent: "relativism", label: "文化相对主义", depth: 1, note: "对错由所处文化的规范决定" },
+          { id: "subjectivism", parent: "relativism", label: "个人主观主义", depth: 1, note: "道德判断只表达个人立场" },
+          { id: "noncognitivism", label: "非认知主义", depth: 0, note: "道德判断表达的是态度与情感，没有真假" },
+          { id: "error_theory", label: "错误论", depth: 0, note: "道德判断系统性地预设了不存在的东西" }
+        ]
+      },
+      {
+        id: "v2",
+        title: "规范伦理框架",
+        prompt: "判断一个行为对错，你首先看什么？",
+        type: "single",
+        options: [
+          { id: "deontology", label: "义务论", depth: 0, note: "规则与义务优先" },
+          { id: "kant_deon", parent: "deontology", label: "康德式义务论", depth: 1, note: "可普遍化 + 人是目的，不可被单纯工具化" },
+          { id: "rights", parent: "deontology", label: "权利论", depth: 1, note: "某些边界任何理由都不能跨越" },
+          { id: "consequentialism", label: "后果论", depth: 0, note: "看结果是否最大化" },
+          { id: "utilitarian", parent: "consequentialism", label: "功利主义", depth: 1, note: "最大化总体福祉" },
+          { id: "rule_cons", parent: "consequentialism", label: "规则后果论", depth: 1, note: "遵守总体上带来最好结果的规则" },
+          { id: "virtue", label: "德性伦理", depth: 0, note: "看品格与实践智慧" },
+          { id: "aristotelian", parent: "virtue", label: "亚里士多德式", depth: 1, note: "德性是通往繁荣的卓越品质" },
+          { id: "confucian", parent: "virtue", label: "儒家式", depth: 1, note: "仁、义、礼，在关系中成人" },
+          { id: "care", label: "关怀伦理", depth: 0, note: "看具体关系与照护责任" },
+          { id: "contract_v2", label: "契约论", depth: 0, note: "看规则能否被所有相关者相互接受" }
+        ]
+      },
+      {
+        id: "v3",
+        title: "正义与自由",
+        prompt: "社会制度应该怎样安排？",
+        type: "single",
+        options: [
+          { id: "libertarian", label: "自由至上主义", depth: 0, note: "自由优先，政府最小化" },
+          { id: "egalitarian", label: "平等自由主义", depth: 0, note: "自由优先，但不平等必须向最不利者证成" },
+          { id: "rawlsian", parent: "egalitarian", label: "罗尔斯式", depth: 1, note: "无知之幕下选择的公平原则" },
+          { id: "luck_egalitarian", parent: "egalitarian", label: "运气平等主义", depth: 1, note: "补偿非自愿的不利处境" },
+          { id: "capability", parent: "egalitarian", label: "能力进路", depth: 1, note: "关键是实质可行能力的平等" },
+          { id: "communitarian", label: "社群主义", depth: 0, note: "共同善优先于抽象的个人权利" },
+          { id: "socialist", label: "社会主义", depth: 0, note: "关注结构性平等与生产资料的归属" },
+          { id: "conservative", label: "保守主义", depth: 0, note: "重视传统、秩序与渐进改良" },
+          { id: "republican", label: "共和主义", depth: 0, note: "自由＝无支配，而非仅仅无干涉" },
+          { id: "feminist_justice", label: "女性主义 / 关怀正义", depth: 0, note: "关注性别结构、再生产劳动与照护伦理" }
+        ]
+      },
+      {
+        id: "v4",
+        title: "权威与传统",
+        prompt: "你如何对待权威和传统？",
+        type: "single",
+        options: [
+          { id: "traditionalism", label: "传统主义", depth: 0, note: "传统有认知与道德分量" },
+          { id: "radical_critique", label: "激进批判", depth: 0, note: "传统大多需要重估" },
+          { id: "public_reason", label: "公共理性", depth: 0, note: "权威必须能向所有人公开辩护" },
+          { id: "autonomy", label: "个人自主", depth: 0, note: "自己为自己立法" },
+          { id: "expert_rule", label: "专家治理", depth: 0, note: "尊重知识权威，复杂问题交给专业判断" },
+          { id: "reformist", label: "渐进改良", depth: 0, note: "在既有框架里试错，避免断裂式变革" }
+        ]
+      },
+      {
+        id: "v5",
+        title: "金钱与消费",
+        prompt: "你怎么看待金钱和消费？",
+        type: "single",
+        options: [
+          { id: "frugal", label: "节俭积累", depth: 0, note: "少花多存，注重安全" },
+          { id: "experience", label: "体验消费", depth: 0, note: "花钱买体验和记忆" },
+          { id: "invest", label: "投资未来", depth: 0, note: "把钱投向长期回报" },
+          { id: "share", label: "共享 / 捐赠", depth: 0, note: "资源应流向他人或公共事业" },
+          { id: "minimalist", label: "极简主义", depth: 0, note: "少即是多，拒绝过度消费" },
+          { id: "status", label: "地位消费", depth: 0, note: "消费是身份与品位的信号" },
+          { id: "anti_consumer", label: "反消费主义 / 去增长", depth: 0, note: "过度消费是结构与生态问题" }
+        ]
+      },
+      {
+        id: "v6",
+        title: "亲密关系伦理",
+        prompt: "亲密关系的核心原则是什么？",
+        type: "single",
+        options: [
+          { id: "consent", label: "自主同意", depth: 0, note: "个人选择与同意优先" },
+          { id: "loyalty", label: "承诺忠诚", depth: 0, note: "长期排他的承诺是核心" },
+          { id: "negotiation", label: "关系协商", depth: 0, note: "规则可以协商，形式多样" },
+          { id: "familism", label: "家庭主义", depth: 0, note: "家庭责任优先" },
+          { id: "open_rel", label: "开放关系", depth: 0, note: "接纳多元关系形式" },
+          { id: "romantic", label: "浪漫主义", depth: 0, note: "爱情本身有其不可替代的价值" },
+          { id: "friendship_first", label: "友谊优先", depth: 0, note: "友谊比浪漫关系更基本、更持久" }
+        ]
+      },
+      {
+        id: "v7",
+        title: "公共善与弱者",
+        prompt: "你对陌生人和弱者负有什么义务？",
+        type: "single",
+        options: [
+          { id: "universalism", label: "普遍主义", depth: 0, note: "所有人同等重要" },
+          { id: "partialism", label: "偏亲主义", depth: 0, note: "亲近者优先是道德上正当的" },
+          { id: "prioritarian", label: "差别责任", depth: 0, note: "弱者优先" },
+          { id: "reciprocity", label: "互惠主义", depth: 0, note: "对等交换，互助基于回报期待" },
+          { id: "cosmopolitan", label: "世界主义", depth: 0, note: "跨越边界的义务" },
+          { id: "effective_altruism", label: "有效利他主义", depth: 0, note: "用证据和成本效益最大化善意" },
+          { id: "solidarity", label: "团结 / 互助", depth: 0, note: "基于共同处境的相互扶持" }
+        ]
+      },
+      {
+        id: "v8",
+        title: "非人存在者的道德地位",
+        prompt: "动物、植物与生态系统，应该被纳入道德考虑吗？",
+        type: "single",
+        options: [
+          { id: "anthropocentrism", label: "人类中心主义", depth: 0, note: "只有人的利益在道德上直接相关" },
+          { id: "sentientism", label: "感受主义", depth: 0, note: "能感受苦乐的存在都有道德地位" },
+          { id: "biocentrism", label: "生命中心主义", depth: 0, note: "生命本身就有道德分量" },
+          { id: "ecocentrism", label: "生态中心主义", depth: 0, note: "生态系统与物种也是道德对象" },
+          { id: "graduated", label: "差序义务", depth: 0, note: "不同存在者地位不同，但都不可忽略" }
+        ]
+      },
+      {
+        id: "v9",
+        title: "技术与人类增强",
+        prompt: "你如何看待技术对人的改造？",
+        type: "single",
+        options: [
+          { id: "techno_optimism", label: "技术乐观主义", depth: 0, note: "技术会带来更多自由与福祉" },
+          { id: "morphological_freedom", label: "形态自由", depth: 0, note: "个人有权自主改造自己的身体与心智" },
+          { id: "precaution", label: "审慎 / 预防原则", depth: 0, note: "不可逆的风险面前应慢下来" },
+          { id: "natural_limit", label: "自然限度", depth: 0, note: "人的有限性是价值的一部分，不应无限改造" },
+          { id: "tech_critique", label: "技术批判", depth: 0, note: "技术理性可能侵蚀意义、关系与自主" }
+        ]
+      }
+    ]
+  }
+];
+
+/* ============================================================
+   状态与工具
+   ============================================================ */
+const state = {};           // { questionId: optionId | optionId[] }
+const ALL_QUESTIONS = DATA.flatMap(b => b.questions);
+
+let toastTimer;
+function toast(msg) {
+  let el = document.getElementById("toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+/* ============================================================
+   渲染
+   ============================================================ */
+function renderSurvey() {
+  const main = document.getElementById("survey");
+  main.innerHTML = DATA.map(block => `
+    <section class="block" data-accent="${block.accent}">
+      <div class="block-head">
+        <h2>${block.name}</h2>
+        <span class="block-tag">${block.tag}</span>
+      </div>
+      ${block.questions.map((q, qi) => renderQuestion(q, qi)).join("")}
+    </section>
+  `).join("");
+}
+
+function renderQuestion(q, qi) {
+  return `
+    <article class="q" data-qid="${q.id}">
+      <div class="q-head">
+        <span class="q-index">${qi + 1}</span>
+        <div class="q-head-text">
+          <h3>${q.title}</h3>
+          <p class="q-prompt">${q.prompt}</p>
+          ${q.hint ? `<p class="q-hint">${q.hint}</p>` : ""}
+        </div>
+      </div>
+      <div class="options">
+        ${q.options.map(o => renderOption(q, o)).join("")}
+      </div>
+    </article>
+  `;
+}
+
+function renderOption(q, o) {
+  const isParent = q.options.some(x => x.parent === o.id);
+  return `
+    <button type="button"
+      class="opt depth-${o.depth} ${isParent ? "has-children" : ""}"
+      data-opt="${o.id}">
+      <span class="opt-label">${o.label}</span>
+      ${o.note ? `<span class="opt-note">${o.note}</span>` : ""}
+    </button>
+  `;
+}
+
+/* ============================================================
+   交互
+   ============================================================ */
+document.getElementById("survey").addEventListener("click", e => {
+  const btn = e.target.closest(".opt");
+  if (!btn) return;
+
+  const qEl = btn.closest(".q");
+  const qid = qEl.dataset.qid;
+  const optId = btn.dataset.opt;
+
+  const q = ALL_QUESTIONS.find(x => x.id === qid);
+  if (!q) return;
+
+  handleSelect(q, qEl, btn, optId);
+});
+
+function handleSelect(q, qEl, btn, optId) {
+  if (q.type === "single") {
+    qEl.querySelectorAll(".opt").forEach(el => el.classList.remove("selected"));
+    btn.classList.add("selected");
+    state[q.id] = optId;
+  } else {
+    const arr = state[q.id] ? [...state[q.id]] : [];
+    const idx = arr.indexOf(optId);
+
+    if (idx >= 0) {
+      arr.splice(idx, 1);
+      btn.classList.remove("selected");
+    } else {
+      if (q.max && arr.length >= q.max) {
+        toast(`最多选 ${q.max} 项`);
+        return;
+      }
+      arr.push(optId);
+      btn.classList.add("selected");
+    }
+    state[q.id] = arr;
+  }
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = ALL_QUESTIONS.length;
+  let done = 0;
+  ALL_QUESTIONS.forEach(q => {
+    const v = state[q.id];
+    if (Array.isArray(v) ? v.length > 0 : !!v) done++;
+  });
+  document.getElementById("progressFill").style.width =
+    (total ? (done / total) * 100 : 0) + "%";
+  document.getElementById("progressText").textContent = `${done} / ${total}`;
+}
+
+/* ============================================================
+   报告
+   ============================================================ */
+function buildReport() {
+  const reportEl = document.getElementById("report");
+
+  const total = ALL_QUESTIONS.length;
+  let done = 0;
+  ALL_QUESTIONS.forEach(q => {
+    const v = state[q.id];
+    if (Array.isArray(v) ? v.length > 0 : !!v) done++;
+  });
+
+  const date = new Date().toLocaleDateString("zh-CN", {
+    year: "numeric", month: "long", day: "numeric"
+  });
+
+  let html = `
+    <div class="report-head">
+      <h2>你的三观地图</h2>
+      <p class="report-sub">${date} · 已完成 ${done} / ${total} 题</p>
+    </div>
+  `;
+
+  DATA.forEach(block => {
+    html += `<div class="report-block" data-accent="${block.accent}">`;
+    html += `<h3>${block.name}</h3>`;
+
+    block.questions.forEach(q => {
+      const v = state[q.id];
+      const vals = Array.isArray(v) ? v : (v ? [v] : []);
+
+      let valHtml;
+      if (!vals.length) {
+        valHtml = `<span class="chip empty">未作答</span>`;
+      } else {
+        valHtml = vals.map(id => {
+          const o = q.options.find(x => x.id === id);
+          return o ? `<span class="chip">${o.label}</span>` : "";
+        }).join("");
+      }
+
+      html += `
+        <div class="report-item">
+          <div class="ri-key">${q.title}</div>
+          <div class="ri-val">${valHtml}</div>
+        </div>`;
+    });
+
+    html += `</div>`;
+  });
+
+  if (done < total) {
+    html += `<div class="report-warn">还有 ${total - done} 题没作答，报告中显示为「未作答」。</div>`;
+  }
+
+  html += `
+    <div class="report-actions">
+      <button class="btn ghost" id="copyBtn">复制为文本</button>
+    </div>
+  `;
+
+  reportEl.innerHTML = html;
+  reportEl.classList.remove("hidden");
+  reportEl.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  document.getElementById("copyBtn").addEventListener("click", copyReport);
+}
+
+function copyReport() {
+  const lines = ["【我的三观地图】", ""];
+
+  DATA.forEach(block => {
+    lines.push(`## ${block.name}`);
+    block.questions.forEach(q => {
+      const v = state[q.id];
+      const vals = Array.isArray(v) ? v : (v ? [v] : []);
+      const labels = vals
+        .map(id => {
+          const o = q.options.find(x => x.id === id);
+          return o ? o.label : "";
+        })
+        .filter(Boolean);
+      lines.push(`- ${q.title}：${labels.length ? labels.join(" / ") : "未作答"}`);
+    });
+    lines.push("");
+  });
+
+  const text = lines.join("\n");
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => toast("已复制到剪贴板"),
+      () => toast("复制失败，请手动选择")
+    );
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); toast("已复制到剪贴板"); }
+    catch (e) { toast("复制失败"); }
+    document.body.removeChild(ta);
+  }
+}
+
+/* ============================================================
+   按钮绑定
+   ============================================================ */
+document.getElementById("reportBtn").addEventListener("click", () => {
+  buildReport();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  Object.keys(state).forEach(k => delete state[k]);
+  document.querySelectorAll(".opt.selected")
+    .forEach(el => el.classList.remove("selected"));
+  document.getElementById("report").classList.add("hidden");
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+/* ============================================================
+   初始化
+   ============================================================ */
+renderSurvey();
+updateProgress();
+</script>
+</body>
+</html>
